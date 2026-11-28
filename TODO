@@ -99,3 +99,26 @@ Release process:
 [ ] Dedicated HTTP 429 response on rejection (currently drops TCP connection).
 [ ] Comprehensive load tests, IPv6 tests, CGI tests, and security review.
 [ ] Network-level volumetric DDoS protection (requires upstream filtering).
+
+- - - - - - - L2K local resource / privilege hardening - - - - - - -
+
+[x] Optional compile-time CGI CPU, address-space, output-file and descriptor limits.
+[x] Linux CGI no_new_privs (fail closed if prctl fails).
+[x] Example systemd service with service-wide resource limits and sandboxing.
+[ ] End-to-end CGI compatibility tests and systemd deployment verification.
+[ ] Per-CGI process-tree containment and memory accounting (use cgroups/systemd).
+[ ] Comprehensive local privilege-escalation security audit.
+
+[~] Experimental PHP-FPM FastCGI bridge with Unix socket, GET/POST forwarding and socket timeouts; real PHP-FPM tests outstanding.
+[x] Prevent .php source files being served as static content (fail-closed).
+
+[x] Extend static PHP source-disclosure guard to mixed-case and common PHP suffix variants.
+[~] FastCGI request/response framing added; WordPress permalink routing and integration testing remain outstanding.
+[ ] Test PHP GET/POST/uploads/cookies/permalinks with PHP-FPM, MariaDB and WordPress.
+
+[ ] Verify PHP-FPM integration against a real PHP-FPM service and WordPress.
+[ ] Diagnose PHP empty-response regression and harden FastCGI streaming/timeouts.
+
+[x] Fix absent Content-Length sentinel causing PHP GET requests to return 502 (mock FastCGI GET verified 2026-11-28).
+[ ] Validate PHP-FPM integration with a real PHP-FPM service and WordPress installation.
+[ ] Test FastCGI POST, uploads, path-info, error handling, timeouts, and HTTPS end-to-end.

@@ -1,0 +1,26 @@
+# Example systemd service: adjust paths, user, group, and port to your deployment.
+# Bind to unprivileged port 8080; reverse proxy 80/443 if needed.
+[Unit]
+Description=thttpd (restricted)
+After=network.target
+[Service]
+Type=simple
+User=thttpd
+Group=thttpd
+ExecStart=/usr/local/sbin/thttpd -D -p 8080 -d /srv/www -u thttpd
+NoNewPrivileges=yes
+CapabilityBoundingSet=
+AmbientCapabilities=
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictSUIDSGID=yes
+MemoryMax=512M
+TasksMax=64
+LimitNOFILE=1024
+# CGI requiring write access needs explicit ReadWritePaths=.
+[Install]
+WantedBy=multi-user.target

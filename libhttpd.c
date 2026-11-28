@@ -56,6 +56,15 @@
 #include <crypt.h>
 #include <stdarg.h>
 #include <signal.h>
+#include <sys/resource.h>
+#include "local_security_config.h"
+#include "php_config.h"
+#if PHP_ENABLED
+#include "php_fastcgi.h"
+#endif
+#if defined(__linux__)
+#include <sys/prctl.h>
+#endif
 
 #ifdef HAVE_OSRELDATE_H
 #include <osreldate.h>
@@ -2941,7 +2950,10 @@ make_envp(httpd_conn* hc) {
     /* We only support Basic auth at the moment. */
     if (getenv("TZ") != (char*) 0)
         envp[envn++] = build_env("TZ=%s", getenv("TZ"));
-    envp[envn++] = build_env("CGI_PATTERN=%s", hc->hs->cgi_pattern);
+    /* PHP-FPM can run without a legacy CGI pattern.  Never pass NULL
+     * to build_env(), which calls strlen() on its argument. */
+    if (hc->hs->cgi_pattern != (char*) 0)
+        envp[envn++] = build_env("CGI_PATTERN=%s", hc->hs->cgi_pattern);
 
     envp[envn] = (char*) 0;
     return envp;
@@ -3191,6 +3203,34 @@ static void cgi_child(httpd_conn* hc) {
     char* binary;
     char* directory;
 
+    /* Apply child-only limits before any CGI executable is launched. */
+#if LOCAL_CGI_HARDENING
+    {
+        struct rlimit lim;
+#define CGI_SET_LIMIT(resource, amount) do { \
+        lim.rlim_cur = (rlim_t) (amount); \
+        lim.rlim_max = (rlim_t) (amount); \
+        if (setrlimit((resource), &lim) != 0) _exit(126); \
+    } while (0)
+#if defined(RLIMIT_CPU)
+        CGI_SET_LIMIT(RLIMIT_CPU, LOCAL_CGI_CPU_SECONDS);
+#endif
+#if defined(RLIMIT_AS)
+        CGI_SET_LIMIT(RLIMIT_AS, LOCAL_CGI_ADDRESS_SPACE_BYTES);
+#endif
+#if defined(RLIMIT_FSIZE)
+        CGI_SET_LIMIT(RLIMIT_FSIZE, LOCAL_CGI_FILE_SIZE_BYTES);
+#endif
+#if defined(RLIMIT_NOFILE)
+        CGI_SET_LIMIT(RLIMIT_NOFILE, LOCAL_CGI_OPEN_FILES);
+#endif
+#undef CGI_SET_LIMIT
+    }
+#if defined(__linux__) && defined(PR_SET_NO_NEW_PRIVS)
+    if (prctl(PR_SET_NO_NEW_PRIVS, 1, 0, 0, 0) != 0) _exit(126);
+#endif
+#endif
+
     /* Unset close-on-exec flag for this socket.  This actually shouldn't
      ** be necessary, according to POSIX a dup()'d file descriptor does
      ** *not* inherit the close-on-exec flag, its flag is always clear.
@@ -3360,6 +3400,14 @@ static void cgi_child(httpd_conn* hc) {
     (void) signal(SIGPIPE, SIG_DFL);
 #endif /* HAVE_SIGSET */
 
+#if PHP_ENABLED
+    if (php_is_script_path(hc->expnfilename)) {
+        size_t body_len = 0;
+        if (hc->method == METHOD_POST && hc->contentlength != (size_t)-1)
+            body_len = hc->contentlength;
+        _exit(php_fpm_bridge(envp, binary, body_len) == 0 ? 0 : 1);
+    }
+#endif
     /* Run the program. */
     (void) execve(binary, argp, envp);
 
@@ -3423,7 +3471,11 @@ static int cgi(httpd_conn* hc) {
 static int really_start_request(httpd_conn* hc, struct timeval* nowP) {
     static char* indexname;
     static size_t maxindexname = 0;
-    static const char* index_names[] = { INDEX_NAMES };
+    static const char* index_names[] = {
+#if PHP_ENABLED
+        "index.php",
+#endif
+        INDEX_NAMES };
     int i;
 #ifdef AUTH_FILE
     static char* dirname;
@@ -3597,6 +3649,29 @@ static int really_start_request(httpd_conn* hc, struct timeval* nowP) {
     /* Referrer check. */
     if (!check_referrer(hc))
         return -1;
+
+    /* PHP files must never be returned as static content.  This guard is
+     * deliberately independent of CGI_PATTERN and executable permissions.
+     * Until a vetted FastCGI dispatcher is integrated, deny access rather
+     * than risk exposing application source code. */
+    if (php_is_script_path(hc->expnfilename)) {
+#if PHP_ENABLED
+        /* Only .php is executable; deny other PHP-like extensions. */
+        {
+            size_t l = strlen(hc->expnfilename);
+            if (l >= 4 && php_ascii_equal(hc->expnfilename[l-4], '.') &&
+                php_ascii_equal(hc->expnfilename[l-3], 'p') &&
+                php_ascii_equal(hc->expnfilename[l-2], 'h') &&
+                php_ascii_equal(hc->expnfilename[l-1], 'p'))
+                { hc->mime_flag = 1; return cgi(hc); }
+        }
+#endif
+        syslog(LOG_NOTICE, "PHP execution unavailable for %.200s", hc->expnfilename);
+        httpd_send_err(hc, 403, err403title, "",
+                ERROR_FORM( err403form, "PHP execution is unavailable for %.80s.\n" ),
+                hc->encodedurl);
+        return -1;
+    }
 
     /* Is it world-executable and in the CGI area? */
     if (hc->hs->cgi_pattern != (char*) 0 && (hc->sb.st_mode & S_IXOTH)
