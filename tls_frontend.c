@@ -19,6 +19,7 @@
 #include <stdlib.h>
 #include <string.h>
 #include <unistd.h>
+#define THTTPD_SETTINGS_DEFINE
 #include "ddos_config.h"
 #include <time.h>
 #include <arpa/inet.h>
@@ -37,6 +38,7 @@ typedef struct { char ip[64]; time_t window, blocked_until; unsigned int count; 
 static ip_entry ip_table[DDOS_TRACKED_IPS];
 static int allow_ip(const char* ip, time_t now) {
     int i, empty = -1, active = 0; ip_entry* e = NULL;
+    if (!cfg_ddos_enabled) return 1;
     for (i = 0; i < MAX_CHILDREN; ++i)
         if (active_children[i].pid && strcmp(active_children[i].ip, ip) == 0) ++active;
     for (i = 0; i < DDOS_TRACKED_IPS; ++i) {
@@ -198,10 +200,12 @@ static int listener(const char* host, const char* port) {
 int main(int argc, char** argv) {
     const char *cert = NULL, *key = NULL, *port = "8443", *backend_port = "8080", *host = "::", *user = "nobody";
     int opt, fd, rc = 1;
+    const char *configfile = NULL;
     SSL_CTX* ctx;
     struct sigaction sa;
-    while ((opt = getopt(argc, argv, "C:K:p:b:l:u:h")) != -1) {
+    while ((opt = getopt(argc, argv, "C:K:p:b:l:u:f:h")) != -1) {
         switch (opt) {
+        case 'f': configfile = optarg; break;
         case 'C': cert = optarg; break;
         case 'K': key = optarg; break;
         case 'p': port = optarg; break;
@@ -210,6 +214,28 @@ int main(int argc, char** argv) {
         case 'u': user = optarg; break;
         default: usage(argv[0]); return 2;
         }
+    }
+    if (configfile) {
+        FILE *fp = fopen(configfile, "r"); char line[4096];
+        if (!fp) { perror(configfile); return 2; }
+        while (fgets(line, sizeof line, fp)) {
+            char *k = line, *v, *end;
+            if ((end = strchr(line, '#'))) *end = 0;
+            while (isspace((unsigned char)*k)) ++k;
+            if (!*k) continue;
+            v = strchr(k, '='); if (!v) continue; *v++ = 0;
+            end = k + strlen(k); while (end > k && isspace((unsigned char)end[-1])) *--end = 0;
+            while (isspace((unsigned char)*v)) ++v;
+            end = v + strlen(v); while (end > v && isspace((unsigned char)end[-1])) *--end = 0;
+            if (!strcmp(k,"tls_cert")) cert = strdup(v);
+            else if (!strcmp(k,"tls_key")) key = strdup(v);
+            else if (!strcmp(k,"tls_port")) port = strdup(v);
+            else if (!strcmp(k,"tls_backend_port")) backend_port = strdup(v);
+            else if (!strcmp(k,"tls_listen")) host = strdup(v);
+            else if (!strcmp(k,"tls_user")) user = strdup(v);
+            else if (runtime_setting(k,v) < 0) { fprintf(stderr,"invalid TLS config value: %s\n",k); fclose(fp); return 2; }
+        }
+        fclose(fp);
     }
     if (!cert || !key || optind != argc) { usage(argv[0]); return 2; }
     signal(SIGPIPE, SIG_IGN);
@@ -257,7 +283,7 @@ int main(int argc, char** argv) {
 #endif
         if (children >= MAX_CHILDREN
 #if DDOS_ENABLED
-            || children >= DDOS_MAX_TOTAL_CONNECTIONS
+            || (cfg_ddos_enabled && children >= DDOS_MAX_TOTAL_CONNECTIONS)
 #endif
             ) { close(client); continue; }
         pid = fork();

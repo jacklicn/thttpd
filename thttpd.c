@@ -27,7 +27,9 @@
 
 #include "config.h"
 #include "version.h"
+#define THTTPD_SETTINGS_DEFINE
 #include "ddos_config.h"
+#include "thttpd_settings.h"
 
 #include <sys/param.h>
 #include <sys/types.h>
@@ -136,6 +138,7 @@ static int ddos_reject(httpd_conn* hc, time_t now) {
     ddos_entry* e;
     int i, active = 0;
     snprintf(ip, sizeof ip, "%s", httpd_ntoa(&hc->client_addr));
+    if (!cfg_ddos_enabled) return 0;
     e = ddos_lookup(ip, now);
     if (!e || e->blocked_until > now) return 1;
     if (now < e->window || now - e->window >= 60) { e->window = now; e->requests = 0; }
@@ -813,10 +816,10 @@ int main(int argc, char** argv) {
 static void parse_args(int argc, char** argv) {
     int argn;
 
-    debug = 0;
-    port = DEFAULT_PORT;
-    dir = (char*) 0;
-    data_dir = (char*) 0;
+    debug = THTTPD_DEFAULT_DEBUG;
+    port = THTTPD_DEFAULT_PORT;
+    dir = THTTPD_DEFAULT_DIR;
+    data_dir = THTTPD_DEFAULT_DIR;
 #ifdef ALWAYS_CHROOT
     do_chroot = 1;
 #else /* ALWAYS_CHROOT */
@@ -851,10 +854,15 @@ static void parse_args(int argc, char** argv) {
     hostname = (char*) 0;
     logfile = (char*) 0;
     pidfile = (char*) 0;
-    user = DEFAULT_USER;
+    user = THTTPD_DEFAULT_USER;
     charset = DEFAULT_CHARSET;
     p3p = "";
     max_age = -1;
+    do_chroot = THTTPD_DEFAULT_CHROOT;
+    no_symlink_check = do_chroot;
+    do_vhost = THTTPD_DEFAULT_VHOST;
+    cgi_pattern = THTTPD_DEFAULT_CGI_PATTERN;
+    cgi_limit = THTTPD_DEFAULT_CGI_LIMIT;
     argn = 1;
     while (argn < argc && argv[argn][0] == '-') {
         if (strcmp(argv[argn], "-V") == 0) {
@@ -944,6 +952,7 @@ static void read_config(char* filename) {
     char* cp2;
     char* name;
     char* value;
+    int runtime_rc;
 
     fp = fopen(filename, "r");
     if (fp == (FILE*) 0) {
@@ -952,33 +961,44 @@ static void read_config(char* filename) {
     }
 
     while (fgets(line, sizeof(line), fp) != (char*) 0) {
-        /* Trim comments. */
-        if ((cp = strchr(line, '#')) != (char*) 0)
-            *cp = '\0';
-
-        /* Skip leading whitespace. */
-        cp = line;
-        cp += strspn(cp, " \t\n\r");
-
-        /* Split line into words. */
-        while (*cp != '\0') {
-            /* Find next whitespace. */
-            cp2 = cp + strcspn(cp, " \t\n\r");
-            /* Insert EOS and advance next-word pointer. */
-            while (*cp2 == ' ' || *cp2 == '\t' || *cp2 == '\n' || *cp2 == '\r')
-                *cp2++ = '\0';
-            /* Split into name and value. */
-            name = cp;
-            value = strchr(name, '=');
-            if (value != (char*) 0)
-                *value++ = '\0';
+        /* One key=value per line; whitespace around either side is allowed.
+         * Legacy bare flags such as "nochroot" remain accepted. */
+        if ((cp = strchr(line, '#')) != (char*) 0) *cp = '\0';
+        cp = line + strspn(line, " \t\n\r");
+        if (*cp == '\0') continue;
+        cp2 = cp + strlen(cp);
+        while (cp2 > cp && strchr(" \t\n\r", cp2[-1])) *--cp2 = '\0';
+        name = cp;
+        value = strchr(name, '=');
+        if (value != (char*) 0) {
+            char *name_end;
+            *value++ = '\0';
+            name_end = name + strlen(name);
+            while (name_end > name && strchr(" \t", name_end[-1])) *--name_end = '\0';
+            value += strspn(value, " \t");
+            cp2 = value + strlen(value);
+            while (cp2 > value && strchr(" \t", cp2[-1])) *--cp2 = '\0';
+        }
+        {
             /* Interpret. */
-            if (strcasecmp(name, "debug") == 0) {
+            if ((runtime_rc = runtime_setting(name, value)) != 0) {
+                if (runtime_rc < 0) { fprintf(stderr, "invalid runtime setting: %s\n", name); exit(1); }
+            } else if (strncmp(name, "tls_", 4) == 0) {
+                /* TLS frontend settings in the same configuration file. */
+                value_required(name, value);
+            } else if (strcasecmp(name, "debug") == 0) {
                 no_value_required(name, value);
                 debug = 1;
             } else if (strcasecmp(name, "port") == 0) {
                 value_required(name, value);
-                port = (unsigned short) atoi(value);
+                {
+                    char *endptr; unsigned long n;
+                    errno = 0; n = strtoul(value, &endptr, 10);
+                    if (errno || !*value || *endptr || n == 0 || n > 65535) {
+                        fprintf(stderr, "invalid port: %s\n", value); exit(1);
+                    }
+                    port = (unsigned short)n;
+                }
             } else if (strcasecmp(name, "dir") == 0) {
                 value_required(name, value);
                 dir = e_strdup(value);
@@ -1057,10 +1077,8 @@ static void read_config(char* filename) {
                 exit(1);
             }
 
-            /* Advance to next word. */
-            cp = cp2;
-            cp += strspn(cp, " \t\n\r");
         }
+
     }
 
     (void) fclose(fp);
@@ -1370,7 +1388,7 @@ static int handle_newconnect(struct timeval* tvP, int listen_fd) {
         /* Is there room in the connection table? */
         if (num_connects >= max_connects
 #if DDOS_ENABLED
-            || num_connects >= DDOS_MAX_TOTAL_CONNECTIONS
+            || (cfg_ddos_enabled && num_connects >= DDOS_MAX_TOTAL_CONNECTIONS)
 #endif
             ) {
             /* Out of connection slots.  Run the timers, then the
@@ -1487,7 +1505,7 @@ static void handle_read(connecttab* c, struct timeval* tvP) {
     }
     hc->read_idx += sz;
 #if DDOS_ENABLED
-    if (hc->read_idx > DDOS_MAX_HEADER_BYTES) {
+    if (cfg_ddos_enabled && hc->read_idx > DDOS_MAX_HEADER_BYTES) {
         httpd_send_err(hc, 400, httpd_err400title, "", httpd_err400form, "");
         finish_connection(c, tvP);
         return;

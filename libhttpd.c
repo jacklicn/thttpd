@@ -3205,7 +3205,7 @@ static void cgi_child(httpd_conn* hc) {
 
     /* Apply child-only limits before any CGI executable is launched. */
 #if LOCAL_CGI_HARDENING
-    {
+    if (cfg_local_cgi_hardening) {
         struct rlimit lim;
 #define CGI_SET_LIMIT(resource, amount) do { \
         lim.rlim_cur = (rlim_t) (amount); \
@@ -3401,7 +3401,7 @@ static void cgi_child(httpd_conn* hc) {
 #endif /* HAVE_SIGSET */
 
 #if PHP_ENABLED
-    if (php_is_script_path(hc->expnfilename)) {
+    if (cfg_php_enabled && php_is_script_path(hc->expnfilename)) {
         size_t body_len = 0;
         if (hc->method == METHOD_POST && hc->contentlength != (size_t)-1)
             body_len = hc->contentlength;
@@ -3659,7 +3659,7 @@ static int really_start_request(httpd_conn* hc, struct timeval* nowP) {
         /* Only .php is executable; deny other PHP-like extensions. */
         {
             size_t l = strlen(hc->expnfilename);
-            if (l >= 4 && php_ascii_equal(hc->expnfilename[l-4], '.') &&
+            if (cfg_php_enabled && l >= 4 && php_ascii_equal(hc->expnfilename[l-4], '.') &&
                 php_ascii_equal(hc->expnfilename[l-3], 'p') &&
                 php_ascii_equal(hc->expnfilename[l-2], 'h') &&
                 php_ascii_equal(hc->expnfilename[l-1], 'p'))

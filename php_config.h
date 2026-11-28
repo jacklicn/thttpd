@@ -1,15 +1,7 @@
-/* PHP execution policy. FastCGI bridge is experimental and requires PHP-FPM runtime testing.
- * Enable only after verifying PHP-FPM socket permissions and chroot paths.
- * The source-disclosure guard is ALWAYS active.
- */
 #ifndef THTTPD_PHP_CONFIG_H
 #define THTTPD_PHP_CONFIG_H
 #include <stddef.h>
-#define PHP_ENABLED 1
-#define PHP_FPM_SOCKET "/tmp/thttpd-fpm-test.sock"
-#define PHP_MAX_REQUEST_SECONDS 30
-#define PHP_MAX_REQUEST_BODY_BYTES (16UL * 1024UL * 1024UL)
-#define PHP_MAX_CONCURRENT_REQUESTS 20
+#include "thttpd_settings.h"
 
 /* Case-insensitive suffix comparison without locale-dependent behaviour.
  * PHP variants may be mapped by the host PHP handler; deny their static

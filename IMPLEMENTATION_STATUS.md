@@ -84,3 +84,6 @@ The rate setting is per accepted TCP connection (one HTTP request per connection
 ### 2026-11-28 FastCGI GET regression
 - **Fixed and mock-tested:** GET requests no longer treat the absent Content-Length sentinel (`(size_t)-1`) as an oversized POST body. Verified a real thttpd HTTP 200 response with a Unix-socket mock FastCGI responder.
 - **Not yet verified:** real PHP-FPM, WordPress, POST uploads, HTTPS/PHP and full security review.
+
+## 2026-11-28 runtime configuration migration
+`thttpd.conf` now supports daemon, PHP-FPM, DDoS, and CGI hardening runtime settings; `thttpd-tls -f thttpd.conf` supports TLS frontend settings when compiled. See CENTRAL_CONFIGURATION.md and RUNTIME_CONFIG_TESTS.md. Not all upstream compile-time feature switches can be migrated without architectural changes. Real PHP-FPM and WordPress tests remain outstanding.
