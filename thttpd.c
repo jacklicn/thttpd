@@ -69,6 +69,9 @@
 static char* argv0;
 static int debug;
 static unsigned short port;
+static int port_explicitly_set = 0;
+/* 0 = unspecified, 4 = IPv4, 6 = IPv6, 46 = both. */
+static int listen_protocol = 0;
 static char* dir;
 static char* data_dir;
 static int do_chroot, no_log, no_symlink_check, do_vhost, do_global_passwd;
@@ -389,6 +392,14 @@ int main(int argc, char** argv) {
 
     /* Look up hostname now, in case we chroot(). */
     lookup_hostname(&sa4, sizeof(sa4), &gotv4, &sa6, sizeof(sa6), &gotv6);
+    if (listen_protocol == 4) gotv6 = 0;
+    else if (listen_protocol == 6) gotv4 = 0;
+    if ((listen_protocol == 4 && !gotv4) ||
+        (listen_protocol == 6 && !gotv6) ||
+        (listen_protocol == 46 && (!gotv4 || !gotv6))) {
+        fprintf(stderr, "requested protocol address family is unavailable for this host\n");
+        exit(1);
+    }
     if (!(gotv4 || gotv6)) {
         syslog(LOG_ERR, "can't find any valid address");
         (void) fprintf(stderr, "%s: can't find any valid address\n", argv0);
@@ -873,7 +884,20 @@ static void parse_args(int argc, char** argv) {
             read_config(argv[argn]);
         } else if (strcmp(argv[argn], "-p") == 0 && argn + 1 < argc) {
             ++argn;
-            port = (unsigned short) atoi(argv[argn]);
+            {
+                char *end; unsigned long n;
+                errno = 0; n = strtoul(argv[argn], &end, 10);
+                if (errno || !*argv[argn] || *end || n < 1 || n > 65535) {
+                    fprintf(stderr, "invalid port: %s\n", argv[argn]); exit(1);
+                }
+                port = (unsigned short)n; port_explicitly_set = 1;
+            }
+        } else if (strcmp(argv[argn], "-A") == 0 && argn + 1 < argc) {
+            ++argn;
+            if (strcasecmp(argv[argn], "ipv4") == 0) listen_protocol = 4;
+            else if (strcasecmp(argv[argn], "ipv6") == 0) listen_protocol = 6;
+            else if (strcasecmp(argv[argn], "both") == 0) listen_protocol = 46;
+            else { fprintf(stderr, "invalid protocol: %s (use ipv4, ipv6 or both)\n", argv[argn]); exit(1); }
         } else if (strcmp(argv[argn], "-d") == 0 && argn + 1 < argc) {
             ++argn;
             dir = argv[argn];
@@ -933,11 +957,21 @@ static void parse_args(int argc, char** argv) {
     }
     if (argn != argc)
         usage();
+    if (!port_explicitly_set || !listen_protocol) {
+        fprintf(stderr, "port and protocol must both be specified (-p PORT -A ipv4|ipv6|both, or in -C config)\n");
+        exit(1);
+    }
+#ifndef USE_IPV6
+    if (listen_protocol != 4) {
+        fprintf(stderr, "IPv6 requested but this build has no USE_IPV6 support\n");
+        exit(1);
+    }
+#endif
 }
 
 static void usage(void) {
     (void) fprintf(stderr,
-            "usage:  %s [-C configfile] [-p port] [-d dir] [-r|-nor]"
+            "usage:  %s [-C configfile] [-p port] [-A ipv4|ipv6|both] [-d dir] [-r|-nor]"
             " [-dd data_dir] [-s|-nos] [-v|-nov] [-g|-nog] [-u user]"
             " [-c cgipat] [-t throttles] [-h host] [-l logfile] [-i pidfile]"
             " [-T charset] [-P P3P] [-M maxage] [-V] [-D]\n",
@@ -997,8 +1031,14 @@ static void read_config(char* filename) {
                     if (errno || !*value || *endptr || n == 0 || n > 65535) {
                         fprintf(stderr, "invalid port: %s\n", value); exit(1);
                     }
-                    port = (unsigned short)n;
+                    port = (unsigned short)n; port_explicitly_set = 1;
                 }
+            } else if (strcasecmp(name, "protocol") == 0) {
+                value_required(name, value);
+                if (strcasecmp(value, "ipv4") == 0) listen_protocol = 4;
+                else if (strcasecmp(value, "ipv6") == 0) listen_protocol = 6;
+                else if (strcasecmp(value, "both") == 0) listen_protocol = 46;
+                else { fprintf(stderr, "invalid protocol: %s (use ipv4, ipv6 or both)\n", value); exit(1); }
             } else if (strcasecmp(name, "dir") == 0) {
                 value_required(name, value);
                 dir = e_strdup(value);

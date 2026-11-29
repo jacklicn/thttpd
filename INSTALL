@@ -233,3 +233,18 @@ until you intentionally choose to remove them.
 * Do not confuse the upstream thttpd 2.29 release with this 2.26-L2K fork.
 * PHP-FPM, WordPress and production TLS are NOT fully validated here.
 * Follow your local deployment's legal, backup and security requirements.
+
+
+REQUIRED LISTEN SETTINGS (this release)
+---------------------------------------
+Set BOTH port and protocol in thttpd.conf:
+
+    port=8080
+    protocol=both
+
+Valid protocol values: ipv4, ipv6, both. The daemon refuses to start if
+either setting is missing. IPv6 requires a build with USE_IPV6 support.
+For command-line-only startup: ./thttpd -p 8080 -A both -D
+Command-line switches processed after -C override configuration values.
+The 'both' setting requires working IPv4 and IPv6 addresses; choose ipv4
+on IPv4-only hosts. The TLS frontend has its own separate listen settings.

@@ -237,16 +237,16 @@ am__define_uniq_tagged_files = \
 am__DIST_COMMON = $(srcdir)/Makefile.in \
 	$(top_srcdir)/build-aux/depcomp
 DISTFILES = $(DIST_COMMON) $(DIST_SOURCES) $(TEXINFOS) $(EXTRA_DIST)
-ACLOCAL = ${SHELL} '/mnt/data/thttpd-fastcgi-repair/build-aux/missing' aclocal-1.17
+ACLOCAL = ${SHELL} '/mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/missing' aclocal-1.17
 AMTAR = $${TAR-tar}
 AM_DEFAULT_VERBOSITY = 1
 AR = ar
-AUTOCONF = ${SHELL} '/mnt/data/thttpd-fastcgi-repair/build-aux/missing' autoconf
-AUTOHEADER = ${SHELL} '/mnt/data/thttpd-fastcgi-repair/build-aux/missing' autoheader
-AUTOMAKE = ${SHELL} '/mnt/data/thttpd-fastcgi-repair/build-aux/missing' automake-1.17
+AUTOCONF = ${SHELL} '/mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/missing' autoconf
+AUTOHEADER = ${SHELL} '/mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/missing' autoheader
+AUTOMAKE = ${SHELL} '/mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/missing' automake-1.17
 AWK = mawk
 CC = gcc
-CCDEPMODE = depmode=gcc3
+CCDEPMODE = depmode=none
 CFLAGS = -g -O2
 CPP = gcc -E
 CPPFLAGS = 
@@ -254,7 +254,7 @@ CSCOPE = cscope
 CTAGS = ctags
 CXX = g++
 CXXCPP = g++ -E
-CXXDEPMODE = depmode=gcc3
+CXXDEPMODE = depmode=none
 CXXFLAGS = -g -O2
 CYGPATH_W = echo
 DEFS = -DHAVE_CONFIG_H
@@ -285,7 +285,7 @@ LIPO =
 LN_S = ln -s
 LTLIBOBJS = 
 LT_SYS_LIBRARY_PATH = 
-MAKEINFO = ${SHELL} '/mnt/data/thttpd-fastcgi-repair/build-aux/missing' makeinfo
+MAKEINFO = ${SHELL} '/mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/missing' makeinfo
 MANIFEST_TOOL = :
 MKDIR_P = /usr/bin/mkdir -p
 NM = /usr/bin/nm -B
@@ -308,10 +308,10 @@ SET_MAKE =
 SHELL = /bin/bash
 STRIP = strip
 VERSION = 2.26-L2K
-abs_builddir = /mnt/data/thttpd-fastcgi-repair/cgi-src
-abs_srcdir = /mnt/data/thttpd-fastcgi-repair/cgi-src
-abs_top_builddir = /mnt/data/thttpd-fastcgi-repair
-abs_top_srcdir = /mnt/data/thttpd-fastcgi-repair
+abs_builddir = /mnt/data/port-protocol-work/thttpd-fastcgi-working/cgi-src
+abs_srcdir = /mnt/data/port-protocol-work/thttpd-fastcgi-working/cgi-src
+abs_top_builddir = /mnt/data/port-protocol-work/thttpd-fastcgi-working
+abs_top_srcdir = /mnt/data/port-protocol-work/thttpd-fastcgi-working
 ac_ct_AR = ar
 ac_ct_CC = gcc
 ac_ct_CXX = g++
@@ -343,7 +343,7 @@ host_vendor = pc
 htmldir = ${docdir}
 includedir = ${prefix}/include
 infodir = ${datarootdir}/info
-install_sh = ${SHELL} /mnt/data/thttpd-fastcgi-repair/build-aux/install-sh
+install_sh = ${SHELL} /mnt/data/port-protocol-work/thttpd-fastcgi-working/build-aux/install-sh
 libdir = ${exec_prefix}/lib
 libexecdir = ${exec_prefix}/libexec
 localedir = ${datarootdir}/locale
@@ -436,10 +436,10 @@ mostlyclean-compile:
 distclean-compile:
 	-rm -f *.tab.c
 
-include ./$(DEPDIR)/match.Po # am--include-marker
-include ./$(DEPDIR)/phf.Po # am--include-marker
-include ./$(DEPDIR)/redirect.Po # am--include-marker
-include ./$(DEPDIR)/ssi.Po # am--include-marker
+#include ./$(DEPDIR)/match.Po # am--include-marker
+#include ./$(DEPDIR)/phf.Po # am--include-marker
+#include ./$(DEPDIR)/redirect.Po # am--include-marker
+#include ./$(DEPDIR)/ssi.Po # am--include-marker
 
 $(am__depfiles_remade):
 	@$(MKDIR_P) $(@D)
@@ -448,39 +448,39 @@ $(am__depfiles_remade):
 am--depfiles: $(am__depfiles_remade)
 
 .c.o:
-	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<
-	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Po
-#	$(AM_V_CC)source='$<' object='$@' libtool=no \
-#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
-#	$(AM_V_CC_no)$(COMPILE) -c -o $@ $<
+#	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<
+#	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Po
+#	$(AM_V_CC)source='$<' object='$@' libtool=no 
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) 
+	$(AM_V_CC)$(COMPILE) -c -o $@ $<
 
 .c.obj:
-	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ `$(CYGPATH_W) '$<'`
-	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Po
-#	$(AM_V_CC)source='$<' object='$@' libtool=no \
-#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
-#	$(AM_V_CC_no)$(COMPILE) -c -o $@ `$(CYGPATH_W) '$<'`
+#	$(AM_V_CC)$(COMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ `$(CYGPATH_W) '$<'`
+#	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Po
+#	$(AM_V_CC)source='$<' object='$@' libtool=no 
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) 
+	$(AM_V_CC)$(COMPILE) -c -o $@ `$(CYGPATH_W) '$<'`
 
 .c.lo:
-	$(AM_V_CC)$(LTCOMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<
-	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Plo
-#	$(AM_V_CC)source='$<' object='$@' libtool=yes \
-#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
-#	$(AM_V_CC_no)$(LTCOMPILE) -c -o $@ $<
+#	$(AM_V_CC)$(LTCOMPILE) -MT $@ -MD -MP -MF $(DEPDIR)/$*.Tpo -c -o $@ $<
+#	$(AM_V_at)$(am__mv) $(DEPDIR)/$*.Tpo $(DEPDIR)/$*.Plo
+#	$(AM_V_CC)source='$<' object='$@' libtool=yes 
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) 
+	$(AM_V_CC)$(LTCOMPILE) -c -o $@ $<
 
 match.o: $(top_srcdir)/match.c
-	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT match.o -MD -MP -MF $(DEPDIR)/match.Tpo -c -o match.o `test -f '$(top_srcdir)/match.c' || echo '$(srcdir)/'`$(top_srcdir)/match.c
-	$(AM_V_at)$(am__mv) $(DEPDIR)/match.Tpo $(DEPDIR)/match.Po
-#	$(AM_V_CC)source='$(top_srcdir)/match.c' object='match.o' libtool=no \
-#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
-#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o match.o `test -f '$(top_srcdir)/match.c' || echo '$(srcdir)/'`$(top_srcdir)/match.c
+#	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT match.o -MD -MP -MF $(DEPDIR)/match.Tpo -c -o match.o `test -f '$(top_srcdir)/match.c' || echo '$(srcdir)/'`$(top_srcdir)/match.c
+#	$(AM_V_at)$(am__mv) $(DEPDIR)/match.Tpo $(DEPDIR)/match.Po
+#	$(AM_V_CC)source='$(top_srcdir)/match.c' object='match.o' libtool=no 
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) 
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o match.o `test -f '$(top_srcdir)/match.c' || echo '$(srcdir)/'`$(top_srcdir)/match.c
 
 match.obj: $(top_srcdir)/match.c
-	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT match.obj -MD -MP -MF $(DEPDIR)/match.Tpo -c -o match.obj `if test -f '$(top_srcdir)/match.c'; then $(CYGPATH_W) '$(top_srcdir)/match.c'; else $(CYGPATH_W) '$(srcdir)/$(top_srcdir)/match.c'; fi`
-	$(AM_V_at)$(am__mv) $(DEPDIR)/match.Tpo $(DEPDIR)/match.Po
-#	$(AM_V_CC)source='$(top_srcdir)/match.c' object='match.obj' libtool=no \
-#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) \
-#	$(AM_V_CC_no)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o match.obj `if test -f '$(top_srcdir)/match.c'; then $(CYGPATH_W) '$(top_srcdir)/match.c'; else $(CYGPATH_W) '$(srcdir)/$(top_srcdir)/match.c'; fi`
+#	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -MT match.obj -MD -MP -MF $(DEPDIR)/match.Tpo -c -o match.obj `if test -f '$(top_srcdir)/match.c'; then $(CYGPATH_W) '$(top_srcdir)/match.c'; else $(CYGPATH_W) '$(srcdir)/$(top_srcdir)/match.c'; fi`
+#	$(AM_V_at)$(am__mv) $(DEPDIR)/match.Tpo $(DEPDIR)/match.Po
+#	$(AM_V_CC)source='$(top_srcdir)/match.c' object='match.obj' libtool=no 
+#	DEPDIR=$(DEPDIR) $(CCDEPMODE) $(depcomp) 
+	$(AM_V_CC)$(CC) $(DEFS) $(DEFAULT_INCLUDES) $(INCLUDES) $(AM_CPPFLAGS) $(CPPFLAGS) $(AM_CFLAGS) $(CFLAGS) -c -o match.obj `if test -f '$(top_srcdir)/match.c'; then $(CYGPATH_W) '$(top_srcdir)/match.c'; else $(CYGPATH_W) '$(srcdir)/$(top_srcdir)/match.c'; fi`
 
 mostlyclean-libtool:
 	-rm -f *.lo
